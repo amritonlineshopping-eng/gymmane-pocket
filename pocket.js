@@ -87,21 +87,39 @@ function ensure(cache,path){
   if(!inFlight.has(path))inFlight.set(path,download(cache,path).finally(()=>inFlight.delete(path)));
   return inFlight.get(path);
 }
+// Share one Cache handle across thumbnail reads. Retry after a storage error.
+let staticStore;
+function openStatic(){
+  if(!staticStore)staticStore=caches.open(cacheName).catch(error=>{staticStore=null;throw error});
+  return staticStore;
+}
 async function read(path){
   const url=urlFor(path);
   try{
-    const cache=await caches.open(cacheName);
+    const cache=await openStatic();
     const hit=await cache.match(url);
     if(hit)return hit;
     await ensure(cache,path);
     const saved=await cache.match(url);
     if(saved)return saved;
-  }catch(e){console.warn('Offline cache',path,e.message)}
+  }catch(e){staticStore=null;console.warn('Offline cache',path,e.message)}
   return fetch(url);
 }
 // Keep thumbnail decoding spread over several frames even when everything is local.
-const readers=Array.from({length:6},()=>Promise.resolve());
-let nextArt=0;
+const readers=Array.from({length:3},()=>Promise.resolve());
+// Separate reads from delivery. A stalled timer must not release several
+// thumbnails together. Reserve roughly one 60 Hz frame per delivery.
+let delivery=Promise.resolve(),lastArt=-Infinity;
+function paced(response){
+  const task=delivery.then(async()=>{
+    const delay=17-(performance.now()-lastArt);
+    if(delay>0)await sleep(delay);
+    lastArt=performance.now();
+    return response;
+  });
+  delivery=task.then(()=>{},()=>{});
+  return task;
+}
 self.addEventListener('fetch',event=>{
   const req=event.request;
   if(req.method==='GET'&&Object.hasOwn(library,req.url)){event.respondWith(read(req.url));return}
@@ -109,13 +127,7 @@ self.addEventListener('fetch',event=>{
   const path=decodeURIComponent(req.url.slice(base.length).split('?')[0])||'index.html';
   if(!Object.hasOwn(library,path))return;
   if(!path.startsWith('assets/assets/art/')){event.respondWith(read(path));return}
-  const task=readers.shift().then(async()=>{
-    const response=await read(path);
-    const now=performance.now(),slot=Math.max(now,nextArt);
-    nextArt=slot+7;
-    if(slot>now)await sleep(slot-now);
-    return response;
-  });
+  const task=readers.shift().then(()=>read(path)).then(paced);
   readers.push(task.then(()=>{},()=>{}));
   event.respondWith(task);
 });
@@ -127,7 +139,7 @@ function report(status,count){
   for(const client of listeners.values())client.postMessage(progress);
 }
 async function prepare(){
-  const cache=await caches.open(cacheName);
+  const cache=await openStatic();
   const present=new Set((await cache.keys()).map(req=>req.url));
   const missing=paths.filter(path=>!present.has(urlFor(path)));
   let count=paths.length-missing.length;
