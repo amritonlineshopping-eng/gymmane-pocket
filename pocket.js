@@ -56,14 +56,31 @@ self.onfetch=event=>{
 };
 // Retry transient failures when the exercise picker loads many drawings.
 const artRoot = new URL('assets/assets/art/',self.registration.scope).href;
-self.addEventListener('fetch',event=>{
-  if(!event.request.url.startsWith(artRoot)) return;
-  event.respondWith((async()=>{
+// Bound concurrent art reads and space out completions so a burst of
+// thumbnails doesn't trigger a single large Flutter rebuild. No state I/O here.
+const readers = Array.from({length:6},()=>Promise.resolve());
+let nextArt = 0;
+async function loadDrawing(request) {
+
     for(const delay of [400,1200]){
-      const response=await fetch(event.request).catch(()=>null);
+      const response=await fetch(request).catch(()=>null);
       if(response && response.status!==429 && response.status<500) return response;
       await new Promise(done=>setTimeout(done,delay+Math.random()*250));
     }
-    return fetch(event.request,{cache:'reload'});
-  })());
+    return fetch(request,{cache:'reload'});
+}
+self.addEventListener('fetch',event=>{
+  if(!event.request.url.startsWith(artRoot)) return;
+  const task=readers.shift().then(async()=>{
+    const response=await loadDrawing(event.request);
+    if(!response.ok) return response;
+    const data=await response.arrayBuffer();
+    const now=performance.now();
+    const slot=Math.max(now,nextArt);
+    nextArt=slot+12;
+    if(slot>now) await new Promise(done=>setTimeout(done,slot-now));
+    return new Response(data,{headers:{'Content-Type':'text/plain; charset=utf-8'}});
+  });
+  readers.push(task.then(()=>{},()=>{}));
+  event.respondWith(task);
 });
