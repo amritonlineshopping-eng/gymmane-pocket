@@ -60131,12 +60131,12 @@ return s==null?"https://fonts.gstatic.com/s/":s}}
 A.a8K.prototype={
 gagW(){var s,r,q=this.d
 if(q==null){q=v.G
-s=q.window.devicePixelRatio
+s=(window.gmMobile ? Math.min(2,q.window.devicePixelRatio) : q.window.devicePixelRatio)
 if(s===0)s=1
 q=q.window.visualViewport
 r=q==null?null:q.scale
 q=s*(r==null?1:r)}return q},
-gff(){var s,r=v.G,q=r.window.devicePixelRatio
+gff(){var s,r=v.G,q=(window.gmMobile ? Math.min(2,r.window.devicePixelRatio) : r.window.devicePixelRatio)
 if(q===0)q=1
 r=r.window.visualViewport
 s=r==null?null:r.scale
@@ -141259,7 +141259,7 @@ if(s!=null)s.aw()
 $.aJ.a50(q)
 q.bBx()},
 bed(a){var s=$.c()
-return s.j2$&&A.r6(A.jJ())!=null&&B.b.l(B.kd,s.a)&&A.ab(a,B.em,t.w).w.f.d<60},
+return !window.gmMobile&&s.j2$&&A.r6(A.jJ())!=null&&B.b.l(B.kd,s.a)&&A.ab(a,B.em,t.w).w.f.d<60},
 bec(a){var s=t.w,r=A.ab(a,B.aK,s).w.a,q=r.b-18-A.ab(a,B.jh,s).w.w.d
 return new A.a0(24,q-68,r.a-24,q)},
 bbt(){var s,r=this,q=$.c()
@@ -259712,7 +259712,7 @@ j.toString
 s=$.cPA
 r=l.a.c
 q=A.a([],t.p)
-if(!$.zm)q.push(B.an)
+if(window.gmMobile||!$.zm)q.push(B.an)
 else if(s!=null){p=$.Mm().a
 p=l.bTl(s,p==null?A.ab(a,B.d4,t.w).w.b:p)
 o=p.length
@@ -259758,7 +259758,7 @@ A.o9(a,a,B.ah)
 return void 1},
 $S:1361}
 A.Pw.prototype={
-v(a){var s,r,q,p,o,n=this,m=null,l=t.K.a(A.C(a).c.h(0,A.K(t.X))),k=l.b.dn()<0.5,j=A.P(n.d),i=$.zm,h=n.e
+v(a){var s,r,q,p,o,n=this,m=null,l=t.K.a(A.C(a).c.h(0,A.K(t.X))),k=l.b.dn()<0.5,j=A.P(n.d),i=$.zm&&!window.gmMobile,h=n.e
 h=A.o9(h,h,m)
 if(i){s=n.f
 if(s==null){s=l.c
