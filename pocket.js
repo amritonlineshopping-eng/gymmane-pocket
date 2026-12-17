@@ -1,0 +1,56 @@
+// Based on GymMane by InlitX. GPL-3.0-only. Device-local persistence, 17 Dec 2026.
+const root = new URL('api/', self.registration.scope).href;
+self.oninstall = event => event.waitUntil(self.skipWaiting());
+self.onactivate = event => event.waitUntil(self.clients.claim());
+function openStore(){
+  return new Promise((resolve,reject)=>{
+    const db = indexedDB.open('gymmane-pocket-v1',1);
+    db.onupgradeneeded = () => db.result.createObjectStore('records');
+    db.onsuccess = () => resolve(db.result);
+    db.onerror = () => reject(db.error);
+  });
+}
+const json = (obj,status=200) => new Response(JSON.stringify(obj),{status,headers:{'Content-Type':'application/json'}});
+async function serve(req){
+  const key=req.url.slice(root.length), media=key.startsWith('media/');
+  if(!media && !['state','rev','info'].includes(key)) return json({error:'Local mode'},404);
+  const data=req.method==='PUT' ? (media ? await req.blob() : await req.text()) : null;
+  if(!media && data!==null) JSON.parse(data);
+  const db=await openStore();
+  try {
+    return await new Promise((resolve,reject)=>{
+      const tx=db.transaction('records',req.method==='GET'?'readonly':'readwrite');
+      const store=tx.objectStore('records');
+      let result;
+      tx.oncomplete=()=>resolve(result);
+      tx.onabort=()=>reject(tx.error);
+      const read=store.get(media?key:'state');
+      read.onsuccess=()=>{
+        const item=read.result, rev=item?.rev||0;
+        if(media){
+          if(data!==null){store.put(data,key);result=json({ok:true});}
+          else if(req.method==='DELETE'){store.delete(key);result=json({ok:true});}
+          else if(!item) result=json({},404);
+          else {
+            const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.get('range')||'');
+            const headers={'Content-Type':item.type||'application/octet-stream','Accept-Ranges':'bytes'};
+            if(!range) result=new Response(item,{headers});
+            else {
+              const start=+range[1],end=Math.min(item.size-1,range[2]?+range[2]:item.size-1);
+              headers['Content-Range']='bytes '+start+'-'+end+'/'+item.size;
+              result=new Response(item.slice(start,end+1),{status:206,headers});
+            }
+          }
+        } else if(key==='info') result=json({app:'gymmane',version:'2.9.0',rev,source:'web',auth:false,sync:{enabled:false}});
+        else if(key==='rev') result=json({rev});
+        else if(data!==null){
+          if(req.headers.get('x-gymmane-base-rev')!==String(rev)) result=json({rev},409);
+          else { store.put({rev:rev+1,data},'state'); result=json({rev:rev+1}); }
+        } else result=new Response(item?.data??null,{status:item?200:204,headers:{'Content-Type':'application/json','x-gymmane-rev':String(rev),'x-gymmane-source':'web'}});
+      };
+    });
+  } finally {db.close();}
+}
+self.onfetch=event=>{
+  if(event.request.url.startsWith(root)) event.respondWith(serve(event.request).catch(()=>json({error:'Device storage failed'},503)));
+};

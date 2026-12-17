@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <base href="/">
+  <base href="/gymmane-pocket/">
+  <meta name="robots" content="noindex,nofollow">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="GymMane: free, private gym tracker. Your workouts, routines, progress and nutrition on your own server.">
+  <meta name="description" content="GymMane: free, private gym tracker. Your workouts, routines, progress and nutrition on this device.">
   <meta name="theme-color" content="#0A0A0A">
   <meta name="color-scheme" content="dark">
   <meta name="mobile-web-app-capable" content="yes">
@@ -63,6 +64,7 @@
     <div id="gm-name">GymMane</div>
     <div id="gm-bar"></div>
     <div id="gm-text"></div>
+    <a href="https://github.com/amritonlineshopping-eng/gymmane-pocket" target="_blank" rel="noopener" style="font-size:12px;color:#dcc1ad;margin-top:22px">Based on GymMane by InlitX · Source &amp; licenses</a>
   </div>
   <script>
     (function () {
@@ -81,6 +83,19 @@
       });
     })();
   </script>
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+  (async()=>{
+    await navigator.serviceWorker.register('pocket.js');
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) await new Promise(resolve=>{
+      navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});
+      setTimeout(resolve,2000);
+    });
+    if (!navigator.serviceWorker.controller || !(await fetch('api/rev')).ok) throw Error('Storage unavailable');
+    const script=document.createElement('script');
+    script.src='flutter_bootstrap.js';
+    document.body.appendChild(script);
+  })().catch(()=>document.getElementById('gm-bar').outerHTML='<p style="color:white">Storage unavailable. Open in regular Safari and reload.</p>');
+  </script>
 </body>
 </html>
