@@ -54,3 +54,16 @@ async function serve(req){
 self.onfetch=event=>{
   if(event.request.url.startsWith(root)) event.respondWith(serve(event.request).catch(()=>json({error:'Device storage failed'},503)));
 };
+// Retry transient failures when the exercise picker loads many drawings.
+const artRoot = new URL('assets/assets/art/',self.registration.scope).href;
+self.addEventListener('fetch',event=>{
+  if(!event.request.url.startsWith(artRoot)) return;
+  event.respondWith((async()=>{
+    for(const delay of [400,1200]){
+      const response=await fetch(event.request).catch(()=>null);
+      if(response && response.status!==429 && response.status<500) return response;
+      await new Promise(done=>setTimeout(done,delay+Math.random()*250));
+    }
+    return fetch(event.request,{cache:'reload'});
+  })());
+});
