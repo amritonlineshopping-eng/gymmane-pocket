@@ -7,3 +7,5 @@ Based on GymMane by InlitX. Copyright © 2026 InlitX. Unofficial personal web de
 Workouts and media stay in browser storage. No remote server, multi-device sync or login. Use the same Home Screen icon each time. Export backups regularly before removing the app or clearing site data.
 
 Mobile rendering update, 17 December 2026. On touch devices the CanvasKit build caps its drawing scale at 2x, skips falling snow and uses flat surfaces for backdrop-heavy glass. The workout data format and exercise art are unchanged. To reproduce the bundle edits run python3 mobile.py on the original release web folder with this script present, then use this repository's index.html and flutter_bootstrap.js.
+
+The mobile patch also uses CanvasKit’s built-in SVG parser for exercise drawings, with the original parser as fallback. No external drawing service is involved.

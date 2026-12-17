@@ -55881,6 +55881,17 @@ if(s<0||s+1>=a.length)return a
 return B.h.cm(a,s+1).toLowerCase()},
 aTl:function aTl(a,b){this.a=a
 this.b=b},
+gmExercisePath(svg){
+ const kit=window.flutterCanvasKit
+ if(!kit?.Path?.MakeFromSVGString)return A.cAA(svg)
+ const path=A.bY($.af().r)
+ path.b={$0:function(){
+   const native=kit.Path.MakeFromSVGString(svg)
+   if(!native)return A.cAA(svg).giq()
+   try{return A.cqJ(native,B.qO)}finally{native.delete()}
+ }}
+ return path
+},
 cAA(a){var s,r,q,p,o
 if(a==="")return A.bY($.af().r)
 s=new A.bfv(a,B.lV,a.length)
@@ -258671,7 +258682,7 @@ if(m.b){k=i
 k=A.bz(k,0,A.bV(1,"count",t.S),A.U(k).c)}else k=i
 k=J.am(k)
 while(k.q()){g=k.gG()
-b=A.cAA(g)
+b=window.gmMobile?A.gmExercisePath(g):A.cAA(g)
 b.c=B.qO
 a=b.d
 if(a!=null)a.sakS(B.qO)

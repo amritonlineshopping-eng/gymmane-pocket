@@ -94,7 +94,7 @@
     if (!navigator.serviceWorker.controller || !(await fetch('api/rev')).ok) throw Error('Storage unavailable');
     if (window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0) window.gmMobile=true;
     const script=document.createElement('script');
-    script.src='flutter_bootstrap.js?v=2';
+    script.src='flutter_bootstrap.js?v=3';
     document.body.appendChild(script);
   })().catch(()=>document.getElementById('gm-bar').outerHTML='<p style="color:white">Storage unavailable. Open in regular Safari and reload.</p>');
   </script>

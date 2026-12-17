@@ -12,4 +12,20 @@ for var in ['q','r']:
 change('return s.j2$&&A.r6(A.jJ())!=null&&B.b.l','return !window.gmMobile&&s.j2$&&A.r6(A.jJ())!=null&&B.b.l')
 change('if(!$.zm)q.push(B.an)','if(window.gmMobile||!$.zm)q.push(B.an)')
 change('i=$.zm,h=n.e','i=$.zm&&!window.gmMobile,h=n.e')
+# CanvasKit can parse the exercise paths directly. Keep a recreatable path
+# factory because Flutter releases native handles between frames.
+change('b=A.cAA(g)\nb.c=B.qO', '''b=window.gmMobile?A.gmExercisePath(g):A.cAA(g)
+b.c=B.qO''')
+change('cAA(a){var s,r,q,p,o','''gmExercisePath(svg){
+ const kit=window.flutterCanvasKit
+ if(!kit?.Path?.MakeFromSVGString)return A.cAA(svg)
+ const path=A.bY($.af().r)
+ path.b={$0:function(){
+   const native=kit.Path.MakeFromSVGString(svg)
+   if(!native)return A.cAA(svg).giq()
+   try{return A.cqJ(native,B.qO)}finally{native.delete()}
+ }}
+ return path
+},
+cAA(a){var s,r,q,p,o''')
 p.write_text(js)
