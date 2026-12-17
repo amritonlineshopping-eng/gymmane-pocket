@@ -1,11 +1,17 @@
-const revision='f49257f6c6c0';
+const revision='fa77d0aa1b5c';
 // Offline revision
 // Based on GymMane by InlitX. GPL-3.0-only. Device-local persistence, 17 Dec 2026.
 importScripts('library.js?v='+revision);
 const base=self.registration.scope;
-const cacheName='gymmane-static-'+revision;
+// This release only changes index.html. Reuse the verified library in place.
+const shellUpdate=revision==='fa77d0aa1b5c';
+const cacheName='gymmane-static-'+(shellUpdate?'f49257f6c6c0':revision);
 const root = new URL('api/', self.registration.scope).href;
-self.oninstall = event => event.waitUntil(self.skipWaiting());
+self.oninstall = event => event.waitUntil((async()=>{
+  // Update the shell atomically. A failed download leaves the old app usable.
+  if(shellUpdate && await caches.has(cacheName))await download(await openStatic(),'index.html');
+  await self.skipWaiting();
+})());
 self.onactivate = event => event.waitUntil(self.clients.claim());
 function openStore(){
   return new Promise((resolve,reject)=>{
@@ -108,11 +114,17 @@ async function read(path){
 // Keep thumbnail decoding spread over several frames even when everything is local.
 const readers=Array.from({length:3},()=>Promise.resolve());
 // Separate reads from delivery. A stalled timer must not release several
-// thumbnails together. Reserve roughly one 60 Hz frame per delivery.
+// thumbnails together.
 let delivery=Promise.resolve(),lastArt=-Infinity;
+let swipingUntil=0;
+self.addEventListener('message',event=>{
+  if(event.data==='gm-swiping'&&event.source?.url.startsWith(base))swipingUntil=performance.now()+150;
+});
 function paced(response){
   const task=delivery.then(async()=>{
-    const delay=17-(performance.now()-lastArt);
+    // Lower thumbnail churn during a gesture. Keep loading even on long swipes.
+    const now=performance.now();
+    const delay=(now<swipingUntil?60:12)-(now-lastArt);
     if(delay>0)await sleep(delay);
     lastArt=performance.now();
     return response;
