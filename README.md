@@ -9,3 +9,7 @@ Workouts and media stay in browser storage. No remote server, multi-device sync 
 Mobile rendering update, 17 December 2026. On touch devices the CanvasKit build caps its drawing scale at 2x, skips falling snow and uses flat surfaces for backdrop-heavy glass. The workout data format and exercise art are unchanged. To reproduce the bundle edits run python3 mobile.py on the original release web folder with this script present, then use this repository's index.html and flutter_bootstrap.js.
 
 The mobile patch also uses CanvasKit’s built-in SVG parser for exercise drawings, with the original parser as fallback. No external drawing service is involved.
+
+## Offline mode
+
+Open the Home Screen app online until “Offline ready” appears. The worker checks the file list, sizes and SHA-256 hashes before storing static resources, including Flutter’s fallback font from Google Fonts. A partial download resumes on the next online launch. Workout records and user media remain separate in IndexedDB. Clearing website data may erase both. Keep regular exports. Links to other websites need internet. Run python3 offline.py after changes to regenerate library.js and the service worker revision.

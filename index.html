@@ -85,7 +85,32 @@
   </script>
   <script>
   (async()=>{
-    await navigator.serviceWorker.register('pocket.js');
+    const sw=navigator.serviceWorker;
+    const badge=document.createElement('button');
+    badge.style.cssText='position:fixed;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2147483647;background:#211f1d;color:#f5dac6;border:1px solid #654d3f;border-radius:20px;font:600 12px system-ui;padding:7px 12px;white-space:nowrap;box-shadow:0 2px 10px #0004';
+    badge.hidden=true;
+    badge.setAttribute('aria-live','polite');
+    document.body.appendChild(badge);
+    let timer,ready=false;
+    function prepare(){sw.controller?.postMessage('gm-prepare')}
+    sw.addEventListener('message',({data})=>{
+      if(data?.type!=='gm-progress')return;
+      clearTimeout(timer);
+      const {count,total,status}=data;
+      ready=status==='ready';
+      badge.hidden=false;
+      badge.textContent=ready?'✓ Offline ready':status==='loading'?
+        'Saving offline · '+Math.floor(count*100/total)+'%':
+        status==='full'?'Storage full · Tap to retry':'Download paused · Tap to retry';
+      badge.onclick=ready||status==='loading'?()=>badge.hidden=true:prepare;
+      if(ready)timer=setTimeout(()=>badge.hidden=true,3500);
+    });
+    sw.addEventListener('controllerchange',prepare);
+    window.addEventListener('online',()=>{if(!ready)prepare()});
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!ready)prepare()});
+    if(!sw.controller)await sw.register('pocket.js',{updateViaCache:'none'});
+    else if(navigator.onLine)sw.register('pocket.js',{updateViaCache:'none'}).catch(()=>{});
+    window.addEventListener('flutter-first-frame',()=>{prepare();navigator.storage?.persist?.().catch(()=>{})},{once:true});
     await navigator.serviceWorker.ready;
     if (!navigator.serviceWorker.controller) await new Promise(resolve=>{
       navigator.serviceWorker.addEventListener('controllerchange',resolve,{once:true});
